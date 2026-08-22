@@ -4,6 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>今天想去哪騎？ - Smith Studio</title>
+    <meta name="theme-color" content="#08111f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="今天去哪騎">
+    <link id="app-manifest" rel="manifest" href="./manifest.json">
+    <script>
+        // iOS Home Screen Web Apps use isolated website storage.
+        // Use an iOS manifest without a fixed start_url so the installed icon can
+        // keep the current page URL, which carries a one-time local pet snapshot.
+        if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+            document.getElementById("app-manifest").href = "./manifest-ios.json";
+        }
+    </script>
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
     <style>
         :root {
             --bg-dark: #0b0f17;
@@ -471,13 +485,255 @@
             text-align: center;
         }
 
+    
+        .share-toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 18px);
+            z-index: 9999;
+            max-width: min(88vw, 360px);
+            padding: 11px 16px;
+            border-radius: 999px;
+            background: rgba(10, 12, 16, 0.94);
+            border: 1px solid rgba(255,255,255,0.14);
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            line-height: 1.35;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .18s ease, transform .18s ease;
+        }
+        .share-toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+    
+        /* ===== Smith 小夥伴 / PWA ===== */
+        .more-tools-btn {
+            background: linear-gradient(180deg, #0b8cff 0%, #0754c7 100%);
+            border-color: rgba(134, 204, 255, .72);
+            box-shadow: 0 5px 16px rgba(0, 119, 255, .32), inset 0 1px 0 rgba(255,255,255,.22);
+        }
+        .more-tools-btn:active { transform: translateY(1px); }
+        .header-actions { display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+        .help-btn {
+            width:30px;height:30px;border-radius:50%;
+            border:1px solid rgba(148,198,255,.35);
+            background:rgba(13,31,54,.92);color:#d9efff;
+            font-weight:900;font-size:1rem;line-height:1;
+            display:grid;place-items:center;cursor:pointer;
+            box-shadow:0 5px 14px rgba(0,0,0,.34);
+            margin-right:7px;
+        }
+        .help-btn:active { transform:translateY(1px); }
+
+        .pet-fab {
+            position: fixed;
+            right: 14px;
+            bottom: max(16px, env(safe-area-inset-bottom));
+            z-index: 88;
+            width: 72px;
+            height: 72px;
+            border: 1px solid rgba(125, 211, 252, .42);
+            border-radius: 24px;
+            background: linear-gradient(145deg, rgba(15, 29, 51, .98), rgba(5, 12, 25, .98));
+            box-shadow: 0 14px 34px rgba(0,0,0,.46), 0 0 24px rgba(14,165,233,.15);
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            padding: 5px;
+            overflow: visible;
+        }
+        .pet-fab svg { width: 60px; height: 60px; display:block; filter: drop-shadow(0 7px 8px rgba(0,0,0,.32)); }
+        .pet-fab-badge {
+            position:absolute;
+            top:-6px; right:-6px;
+            min-width: 27px;
+            height: 27px;
+            padding: 0 6px;
+            display:grid; place-items:center;
+            border-radius:999px;
+            background: linear-gradient(180deg,#ffcf4d,#ff9700);
+            color:#251300;
+            border:2px solid #0b0f17;
+            font-weight:900;
+            font-size:.72rem;
+        }
+        .pet-fab.attention { animation: petNudge 1.5s ease-in-out infinite; }
+        @keyframes petNudge { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+
+        .pet-modal {
+            display:none; position:fixed; inset:0; z-index:180;
+            background:rgba(0,0,0,.78); backdrop-filter:blur(10px);
+            align-items:center; justify-content:center; padding:16px;
+        }
+        .pet-card {
+            width:min(94vw,430px);
+            max-height:min(90vh,760px);
+            overflow:auto;
+            background:
+              radial-gradient(circle at 50% 0%, rgba(0,143,255,.16), transparent 34%),
+              linear-gradient(180deg,#121a28 0%,#0b111c 100%);
+            border:1px solid rgba(148,198,255,.23);
+            border-radius:24px;
+            box-shadow:0 22px 60px rgba(0,0,0,.55);
+            color:#fff; position:relative; padding:18px;
+        }
+        .pet-close {
+            position:absolute; top:12px; right:14px;
+            width:34px;height:34px;border:0;border-radius:50%;
+            background:rgba(255,255,255,.08); color:#cbd5e1; font-size:1.25rem; cursor:pointer;
+        }
+        .pet-headline { text-align:left; padding-right:36px; }
+        .pet-eyebrow { color:#68c5ff;font-weight:800;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase; }
+        .pet-name-row { display:flex; align-items:center; gap:8px; margin-top:3px; }
+        .pet-name-row h2 { font-size:1.35rem; margin:0; }
+        .pet-stage-pill { font-size:.72rem;font-weight:800;color:#bfe3ff;background:rgba(15,126,213,.18);border:1px solid rgba(89,182,255,.25);padding:4px 8px;border-radius:999px; }
+
+        .pet-scene {
+            margin:14px 0 10px;
+            min-height:210px;
+            border-radius:20px;
+            position:relative; overflow:hidden;
+            display:grid; place-items:center;
+            background:
+              radial-gradient(circle at 50% 26%, rgba(255,255,255,.14), transparent 26%),
+              linear-gradient(180deg,#18304f 0%,#0d1b2c 62%,#0a1420 100%);
+            border:1px solid rgba(255,255,255,.08);
+        }
+        .pet-scene.habitat-sunset { background:linear-gradient(180deg,#6b315a,#d36a55 58%,#39283d); }
+        .pet-scene.habitat-forest { background:linear-gradient(180deg,#173d39,#1f5a46 55%,#0b211d); }
+        .pet-scene.habitat-night { background:radial-gradient(circle at 78% 20%,#d8ecff 0 5%,transparent 6%),linear-gradient(180deg,#111b3f,#172150 55%,#080d23); }
+        .pet-scene.habitat-cafe { background:linear-gradient(180deg,#5f4536,#9b6b4b 60%,#382820); }
+        .pet-scene::after{
+            content:""; position:absolute;left:10%;right:10%;bottom:18px;height:28px;border-radius:50%;
+            background:rgba(0,0,0,.24);filter:blur(7px);
+        }
+        .pet-art { width:190px;height:190px;position:relative;z-index:1;animation:petFloat 3.2s ease-in-out infinite; }
+        .pet-art svg { width:100%;height:100%;display:block;filter:drop-shadow(0 14px 13px rgba(0,0,0,.28)); }
+        @keyframes petFloat { 0%,100%{transform:translateY(2px)} 50%{transform:translateY(-7px)} }
+
+        .pet-bars { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px; }
+        .pet-stat { background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:9px 10px; }
+        .pet-stat-top { display:flex;justify-content:space-between;gap:8px;font-size:.76rem;color:#cbd5e1;margin-bottom:6px; }
+        .pet-bar { height:7px;background:#050a11;border-radius:999px;overflow:hidden; }
+        .pet-bar > i { display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2dd4bf,#60a5fa); }
+        .pet-bar.hunger > i { background:linear-gradient(90deg,#f59e0b,#fde047); }
+        .pet-xp-line { margin-top:9px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:9px 10px; }
+        .pet-wallet { display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;font-weight:800; }
+        .pet-wallet small { color:#94a3b8;font-weight:600; }
+
+        .pet-actions { display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px; }
+        .pet-action {
+            border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 6px;
+            background:rgba(255,255,255,.06);color:#fff;font-weight:800;cursor:pointer;
+        }
+        .pet-action.primary { background:linear-gradient(180deg,#1489e9,#0755bb);border-color:rgba(119,201,255,.5); }
+        .pet-action:disabled { opacity:.45;cursor:default; }
+
+        .pet-tabs { display:flex;gap:6px;margin:14px 0 10px;padding:4px;background:rgba(0,0,0,.25);border-radius:12px; }
+        .pet-tab { flex:1;border:0;border-radius:9px;padding:8px 4px;background:transparent;color:#94a3b8;font-weight:800;cursor:pointer; }
+        .pet-tab.active { background:#17263a;color:#fff;box-shadow:inset 0 0 0 1px rgba(104,197,255,.18); }
+        .pet-pane { display:none; }
+        .pet-pane.active { display:block; }
+
+        .pet-input-row { display:flex;gap:8px;margin-top:10px; }
+        .pet-input-row input { flex:1;min-width:0;border-radius:10px;border:1px solid rgba(255,255,255,.13);background:#080e17;color:#fff;padding:10px 11px;outline:none; }
+        .pet-input-row button { border:0;border-radius:10px;background:#1d76c8;color:#fff;font-weight:800;padding:0 14px;cursor:pointer; }
+
+        .shop-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+        .shop-item { border:1px solid rgba(255,255,255,.08);border-radius:13px;background:rgba(255,255,255,.04);padding:10px;text-align:left; }
+        .shop-item b { display:block;font-size:.86rem;margin-bottom:4px; }
+        .shop-item small { color:#94a3b8; }
+        .shop-item button { width:100%;margin-top:8px;border:0;border-radius:8px;padding:8px;background:#174e7d;color:#fff;font-weight:800;cursor:pointer; }
+        .shop-item button.owned { background:#173b2f;color:#9ff5c7; }
+        .shop-item button:disabled { opacity:.45;cursor:default; }
+
+        .pet-install-card { border:1px solid rgba(80,180,255,.17);border-radius:14px;background:rgba(11,116,190,.08);padding:12px;margin-top:10px; }
+        .pet-install-card b { display:block;margin-bottom:5px; }
+        .pet-install-card p { color:#b5c5d6;font-size:.8rem;line-height:1.55;margin:0 0 10px; }
+        .pet-install-btn { width:100%;border:1px solid rgba(122,204,255,.35);border-radius:10px;padding:10px;background:linear-gradient(180deg,#0f8ff0,#0862bf);color:#fff;font-weight:900;cursor:pointer; }
+
+        .pet-toast {
+            position:fixed;left:50%;bottom:104px;transform:translate(-50%,14px);
+            z-index:260;opacity:0;pointer-events:none;transition:.18s ease;
+            max-width:min(90vw,380px);padding:10px 14px;border-radius:999px;
+            background:rgba(8,14,24,.96);border:1px solid rgba(126,200,255,.2);color:#fff;
+            font-size:.84rem;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.38);
+        }
+        .pet-toast.show { opacity:1;transform:translate(-50%,0); }
+
+        .pet-welcome { display:none;position:fixed;inset:0;z-index:220;background:rgba(0,0,0,.8);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:18px; }
+        .pet-welcome-card { width:min(92vw,390px);border-radius:24px;padding:22px;text-align:center;background:linear-gradient(180deg,#152238,#0a101b);border:1px solid rgba(107,193,255,.24);box-shadow:0 24px 70px rgba(0,0,0,.58); }
+        .pet-welcome-egg { width:150px;height:150px;margin:0 auto 8px;animation:eggWobble 2s ease-in-out infinite; }
+        @keyframes eggWobble { 0%,100%{transform:rotate(0)} 30%{transform:rotate(-3deg)} 60%{transform:rotate(3deg)} }
+        .pet-welcome-card h2 { font-size:1.35rem;margin:6px 0; }
+        .pet-welcome-card p { color:#b7c5d8;font-size:.88rem;line-height:1.6;margin:8px 0 14px; }
+        .pet-welcome-card button { width:100%;border:0;border-radius:12px;padding:12px;background:linear-gradient(180deg,#0f94ff,#075abe);color:#fff;font-weight:900;font-size:1rem;cursor:pointer; }
+
+        .pet-hatch-banner {
+            display:none; position:fixed; left:50%; top:max(74px, env(safe-area-inset-top));
+            transform:translateX(-50%); z-index:170; width:min(90vw,360px);
+            background:linear-gradient(180deg,#163453,#0d1b2d);border:1px solid rgba(130,207,255,.3);
+            border-radius:16px;padding:12px 14px;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.42);
+            cursor:pointer;text-align:center;font-weight:900;
+        }
+        .pet-hatch-banner small { display:block;color:#a9c9e1;font-weight:600;margin-top:3px; }
+
+        .pet-speech {
+            display:none;position:fixed;right:92px;bottom:max(26px, calc(env(safe-area-inset-bottom) + 10px));
+            z-index:89;width:min(72vw,300px);padding:11px 13px;border-radius:16px 16px 5px 16px;
+            background:rgba(9,18,31,.97);border:1px solid rgba(122,204,255,.28);color:#fff;
+            box-shadow:0 12px 30px rgba(0,0,0,.42);font-size:.82rem;font-weight:700;line-height:1.5;
+        }
+        .pet-speech.show { display:block; animation:speechIn .22s ease-out; }
+        @keyframes speechIn { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:none} }
+
+        .help-modal,.hatch-invite {
+            display:none;position:fixed;inset:0;z-index:230;background:rgba(0,0,0,.8);
+            backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:18px;
+        }
+        .help-card,.hatch-card {
+            width:min(92vw,390px);border-radius:22px;padding:20px;position:relative;
+            background:linear-gradient(180deg,#152238,#0a101b);border:1px solid rgba(107,193,255,.24);
+            box-shadow:0 24px 70px rgba(0,0,0,.58);color:#fff;
+        }
+        .help-card h2,.hatch-card h2 { margin:0 36px 12px 0;font-size:1.2rem; }
+        .help-section { padding:12px 0;border-top:1px solid rgba(255,255,255,.08); }
+        .help-section:first-of-type { border-top:0; }
+        .help-section b { display:block;margin-bottom:5px; }
+        .help-section p { margin:0;color:#b7c5d8;font-size:.84rem;line-height:1.6; }
+        .hatch-visual { width:170px;height:170px;margin:0 auto 6px;animation:hatchPop .55s cubic-bezier(.2,.9,.2,1.15); }
+        @keyframes hatchPop { 0%{transform:scale(.72) rotate(-5deg);opacity:.2} 70%{transform:scale(1.06) rotate(2deg);opacity:1} 100%{transform:scale(1)} }
+        .hatch-card { text-align:center; }
+        .hatch-card p { color:#c2d2e3;font-size:.9rem;line-height:1.65;margin:8px 0 15px; }
+        .hatch-actions { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+        .hatch-actions button { border-radius:11px;padding:11px 8px;font-weight:900;cursor:pointer; }
+        .hatch-primary { border:0;background:linear-gradient(180deg,#0f94ff,#075abe);color:#fff; }
+        .hatch-secondary { border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#d9e5f1; }
+
+        @media (max-width:420px) {
+            .author-btn { padding:6px 12px;font-size:.78rem; }
+            .pet-fab { width:66px;height:66px;border-radius:21px;right:10px; }
+            .pet-fab svg { width:55px;height:55px; }
+            .pet-bars { grid-template-columns:1fr; }
+        }
+
     </style>
 </head>
 <body>
 
     <header>
         <div class="logo">🚴‍♂️ 今天去哪騎？</div>
-        <button class="author-btn" onclick="openAuthorModal()">Smith Studio</button>
+        <div class="header-actions">
+            <button class="author-btn more-tools-btn" onclick="window.open('https://friendly-narwhal-9685ec.netlify.app/', '_blank')">🔥 更多工具</button>
+            <button class="help-btn" type="button" aria-label="說明" title="說明" onclick="SmithPet.openHelp()">?</button>
+        </div>
     </header>
 
     <div class="controls">
@@ -728,6 +984,7 @@
             document.getElementById('res-title').innerText = currentWinningRoute.name;
             document.getElementById('res-stars').innerText = currentWinningRoute.stars || '未指定';
             document.getElementById('result-modal').style.display = 'flex';
+            if (window.SmithPet) window.SmithPet.onSpin();
         }
 
         function calculateWinner() {
@@ -887,6 +1144,7 @@
         function openGoogleNav() {
             if (currentWinningRoute) {
                 const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(currentWinningRoute.map || currentWinningRoute.name)}`;
+                if (window.SmithPet) window.SmithPet.onNavigate();
                 window.open(url, '_blank');
             }
         }
@@ -901,11 +1159,54 @@
             );
         }
 
-        async function shareToThreads() {
+
+        let shareToastTimer = null;
+        function showShareToast() {
+            const toast = document.getElementById('share-toast');
+            if (!toast) return;
+
+            if (shareToastTimer) clearTimeout(shareToastTimer);
+
+            toast.classList.add('show');
+            shareToastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+                async function shareToThreads() {
             if (!currentWinningRoute) return;
+
+            // 先在使用者點擊當下立刻複製真正的趣味貼文，
+            // 避免等 1.3 秒後才複製而失去手機瀏覽器的剪貼簿權限。
             const text = buildShareText();
-            try { await navigator.clipboard.writeText(text); } catch(e) {}
-            window.location.href = `https://www.threads.net/intent/post?text=${encodeURIComponent(text)}`;
+
+            let copied = false;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    copied = true;
+                }
+            } catch (e) {}
+
+            if (!copied) {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    copied = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                } catch (e) {}
+            }
+
+            showShareToast();
+            await new Promise(resolve => setTimeout(resolve, 1300));
+
+            window.location.href =
+                `https://www.threads.net/intent/post?text=${encodeURIComponent(text)}`;
         }
 
         async function shareToThreadsNative() {
@@ -957,7 +1258,7 @@
 
         function shareToLine() {
             if (!currentWinningRoute) return;
-            const text = buildShareText();
+            const text = buildShareText().replace(/\s*$/, '') + ' 😆';
             window.location.href = `https://line.me/R/share?text=${encodeURIComponent(text)}`;
         }
 
@@ -984,5 +1285,695 @@
         window.addEventListener('resize', enforcePerfectCircle);
 
     </script>
+
+    <div id="share-toast" class="share-toast" role="status" aria-live="polite">
+        已複製分享文案！已為您開啟 Threads，可手動貼上發文。
+    </div>
+
+
+    <!-- Smith 小夥伴 -->
+    <button id="pet-fab" class="pet-fab" type="button" aria-label="打開 Smith 小夥伴" onclick="SmithPet.open()">
+        <span id="pet-fab-art"></span>
+        <span id="pet-fab-badge" class="pet-fab-badge">🥚</span>
+    </button>
+
+    <div id="pet-hatch-banner" class="pet-hatch-banner" onclick="SmithPet.open()">
+        ✨ 你的小夥伴孵化了！
+        <small>點我看看是誰</small>
+    </div>
+
+    <div id="pet-welcome" class="pet-welcome">
+        <div class="pet-welcome-card">
+            <div id="pet-welcome-egg" class="pet-welcome-egg"></div>
+            <h2>你發現了一顆神秘蛋</h2>
+            <p>它會住在這個工具裡。轉一次輪盤，幫它孵化吧！<br>不用登入、不用帳號，資料只留在你的裝置。</p>
+            <button type="button" onclick="SmithPet.claimEgg()">收下神秘蛋</button>
+        </div>
+    </div>
+
+    <div id="pet-modal" class="pet-modal" role="dialog" aria-modal="true" aria-label="Smith 小夥伴">
+        <div class="pet-card">
+            <button class="pet-close" type="button" onclick="SmithPet.close()">×</button>
+            <div class="pet-headline">
+                <div class="pet-eyebrow">SMITH 小夥伴</div>
+                <div class="pet-name-row">
+                    <h2 id="pet-name">神秘蛋</h2>
+                    <span id="pet-stage" class="pet-stage-pill">等待孵化</span>
+                </div>
+            </div>
+
+            <div id="pet-scene" class="pet-scene">
+                <div id="pet-art" class="pet-art"></div>
+            </div>
+
+            <div class="pet-bars">
+                <div class="pet-stat">
+                    <div class="pet-stat-top"><span>😊 心情</span><b id="pet-mood-value">100</b></div>
+                    <div class="pet-bar"><i id="pet-mood-bar" style="width:100%"></i></div>
+                </div>
+                <div class="pet-stat">
+                    <div class="pet-stat-top"><span>🍱 飽食</span><b id="pet-hunger-value">100</b></div>
+                    <div class="pet-bar hunger"><i id="pet-hunger-bar" style="width:100%"></i></div>
+                </div>
+            </div>
+            <div class="pet-xp-line">
+                <div class="pet-stat-top"><span>✨ 成長經驗</span><b id="pet-xp-label">0 / 80</b></div>
+                <div class="pet-bar"><i id="pet-xp-bar" style="width:0%"></i></div>
+            </div>
+            <div class="pet-wallet">
+                <span>🪙 <span id="pet-coins">0</span> 金幣</span>
+                <small id="pet-streak">連續 1 天</small>
+            </div>
+
+            <div class="pet-actions">
+                <button id="pet-feed-btn" class="pet-action primary" type="button" onclick="SmithPet.feed()">🍱 餵食 -8</button>
+                <button id="pet-pat-btn" class="pet-action" type="button" onclick="SmithPet.pat()">🤍 摸摸</button>
+                <button class="pet-action" type="button" onclick="SmithPet.dailyCare()">🎁 每日照顧</button>
+            </div>
+
+            <div class="pet-tabs">
+                <button class="pet-tab active" data-pet-tab="home" type="button" onclick="SmithPet.tab('home')">小屋</button>
+                <button class="pet-tab" data-pet-tab="shop" type="button" onclick="SmithPet.tab('shop')">小舖</button>
+                <button class="pet-tab" data-pet-tab="install" type="button" onclick="SmithPet.tab('install')">主畫面</button>
+            </div>
+
+            <div id="pet-pane-home" class="pet-pane active">
+                <div id="pet-home-copy" style="color:#b7c5d8;font-size:.84rem;line-height:1.6;"></div>
+                <div class="pet-input-row">
+                    <input id="pet-name-input" maxlength="10" placeholder="幫小夥伴取名字">
+                    <button type="button" onclick="SmithPet.rename()">改名</button>
+                </div>
+            </div>
+
+            <div id="pet-pane-shop" class="pet-pane">
+                <div id="pet-shop-grid" class="shop-grid"></div>
+            </div>
+
+            <div id="pet-pane-install" class="pet-pane">
+                <div class="pet-install-card">
+                    <b>把小夥伴帶到手機主畫面</b>
+                    <p id="pet-install-copy">把這個連結加入主畫面，我就能天天陪你喔💗</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="pet-speech" class="pet-speech" role="status" aria-live="polite"></div>
+
+    <div id="help-modal" class="help-modal" role="dialog" aria-modal="true" aria-label="說明">
+        <div class="help-card">
+            <button class="pet-close" type="button" onclick="SmithPet.closeHelp()">×</button>
+            <h2>❓ 小工具說明</h2>
+            <div class="help-section">
+                <b>📱 加入主畫面</b>
+                <p>把這個連結加入手機主畫面，下次就能像 App 一樣直接打開。若找不到「加入主畫面」，請查看瀏覽器的分享或選單功能。</p>
+            </div>
+            <div class="help-section">
+                <b>🐣 小夥伴怎麼長大？</b>
+                <p>完成轉盤、每日照顧、摸摸與出發導航都能累積經驗。小夥伴會慢慢成長，金幣可在小舖換裝扮與小屋。</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="hatch-invite" class="hatch-invite" role="dialog" aria-modal="true" aria-label="小夥伴孵化">
+        <div class="hatch-card">
+            <div id="hatch-visual" class="hatch-visual"></div>
+            <h2 id="hatch-title" style="margin:2px 0 6px;">你的小夥伴孵化了！</h2>
+            <p>把這個連結加入主畫面，我就能天天陪你喔💗</p>
+            <div class="hatch-actions">
+                <button class="hatch-primary" type="button" onclick="SmithPet.confirmHatch()">💗 就決定是你了</button>
+                <button id="hatch-reroll-btn" class="hatch-secondary" type="button" onclick="SmithPet.rerollHatch()">🎲 再看看</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pet-toast" class="pet-toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+    "use strict";
+
+    const DB_NAME = "smith_pet_db";
+    const STORE = "state";
+    const KEY = "bike-wheel-pet-v1";
+    const species = [
+        {id:"mooncat", label:"月光貓", c1:"#8fa8ff", c2:"#566ee6", ear:"cat", mark:"moon"},
+        {id:"emberfox", label:"燈火狐", c1:"#ff9d66", c2:"#e05a34", ear:"fox", mark:"flame"},
+        {id:"cloudbunny", label:"雲朵兔", c1:"#f6f1ff", c2:"#c4b8ec", ear:"bunny", mark:"cloud"},
+        {id:"tidotter", label:"潮汐獺", c1:"#c99367", c2:"#85573e", ear:"round", mark:"wave"},
+        {id:"sproutchick", label:"芽芽雞", c1:"#ffd96a", c2:"#f2a42d", ear:"chick", mark:"sprout"},
+        {id:"starpenguin", label:"星點企鵝", c1:"#5f7d99", c2:"#26384a", ear:"penguin", mark:"star"},
+        {id:"tinydragon", label:"小曜龍", c1:"#78d5b1", c2:"#2d9f7c", ear:"dragon", mark:"spark"},
+        {id:"glowfrog", label:"青光蛙", c1:"#8bdc75", c2:"#4aa85d", ear:"frog", mark:"dot"},
+        {id:"cometham", label:"彗星鼠", c1:"#ddb18a", c2:"#ad7656", ear:"hamster", mark:"comet"},
+        {id:"leafraccoon", label:"葉尾狸", c1:"#a9adb9", c2:"#5d6675", ear:"raccoon", mark:"leaf"},
+        {id:"mossbear", label:"苔苔熊", c1:"#9cc58e", c2:"#5d8e60", ear:"bear", mark:"moss"},
+        {id:"bluepup", label:"藍尾犬", c1:"#81c7ee", c2:"#3c86bd", ear:"dog", mark:"drop"}
+    ];
+    const thresholds = [0, 80, 220, 500];
+    const stageNames = ["等待孵化","幼年期","成長期","成熟期","閃耀期"];
+    const shop = [
+        {id:"cap", name:"藍色小帽", price:60, type:"wear"},
+        {id:"glasses", name:"小墨鏡", price:90, type:"wear"},
+        {id:"scarf", name:"暖色圍巾", price:120, type:"wear"},
+        {id:"crown", name:"小皇冠", price:260, type:"wear"},
+        {id:"headphones", name:"耳罩耳機", price:180, type:"wear"},
+        {id:"cape", name:"星星披風", price:220, type:"wear"},
+        {id:"habitat-forest", name:"森林小屋", price:150, type:"habitat"},
+        {id:"habitat-sunset", name:"夕陽山丘", price:180, type:"habitat"},
+        {id:"habitat-night", name:"星夜露營", price:240, type:"habitat"},
+        {id:"habitat-cafe", name:"暖燈咖啡屋", price:200, type:"habitat"}
+    ];
+
+    let state = null;
+    let db = null;
+    let deferredInstall = null;
+    let toastTimer = null;
+
+    function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+    function isStandalone(){
+        return window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+    }
+    function transferPayload(src){
+        if(!src) return null;
+        const keys=[
+            "claimed","hatched","species","name","xp","coins","mood","hunger",
+            "lastSeen","lastDaily","lastPat","streak","lastStreakDate","spinDate",
+            "spinRewards","navDate","owned","equipped","habitat","hatchPending",
+            "hatchSpinCount","lastGreetingDate","installInviteShown"
+        ];
+        const out={};
+        keys.forEach(k=>{ if(src[k] !== undefined) out[k]=src[k]; });
+        return out;
+    }
+    function encodeTransfer(src){
+        try{
+            const json=JSON.stringify(transferPayload(src));
+            const bytes=new TextEncoder().encode(json);
+            let bin=""; bytes.forEach(b=>bin+=String.fromCharCode(b));
+            return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+        }catch(_){ return null; }
+    }
+    function decodeTransfer(token){
+        try{
+            let b64=token.replace(/-/g,"+").replace(/_/g,"/");
+            while(b64.length%4) b64+="=";
+            const bin=atob(b64);
+            const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+            return JSON.parse(new TextDecoder().decode(bytes));
+        }catch(_){ return null; }
+    }
+    function readTransferFromUrl(){
+        try{
+            const token=new URL(location.href).searchParams.get("pet_state");
+            const data=token ? decodeTransfer(token) : null;
+            return data && typeof data==="object" ? data : null;
+        }catch(_){ return null; }
+    }
+    function syncTransferUrl(){
+        // Safari and an iOS Home Screen Web App intentionally do not share the same
+        // local website storage. While still in Safari, keep a compact snapshot in
+        // the current URL so Add to Home Screen can hand the pet to the new app once.
+        if(!isIOS() || isStandalone() || !state) return;
+        const token=encodeTransfer(state);
+        if(!token) return;
+        try{
+            const u=new URL(location.href);
+            if(u.searchParams.get("pet_state")===token) return;
+            u.searchParams.set("pet_state",token);
+            history.replaceState(history.state,"",u.pathname+u.search+u.hash);
+        }catch(_){}
+    }
+
+    function today(){
+        const d=new Date();
+        const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), day=String(d.getDate()).padStart(2,"0");
+        return `${y}-${m}-${day}`;
+    }
+    function clamp(n,a,b){ return Math.max(a,Math.min(b,n)); }
+    function defaultState(){
+        return {
+            claimed:true, hatched:false, species:null, name:"神秘蛋",
+            xp:0, coins:20, mood:100, hunger:100,
+            lastSeen:Date.now(), lastDaily:null, lastPat:0,
+            streak:1, lastStreakDate:null,
+            spinDate:null, spinRewards:0, navDate:null,
+            owned:[], equipped:null, habitat:null,
+            hatchPending:false, hatchSpinCount:0,
+            lastGreetingDate:null, installInviteShown:false
+        };
+    }
+    async function openDB(){
+        return new Promise((resolve,reject)=>{
+            try{
+                const req=indexedDB.open(DB_NAME,1);
+                req.onupgradeneeded=()=>{ if(!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE); };
+                req.onsuccess=()=>{ db=req.result; resolve(db); };
+                req.onerror=()=>reject(req.error);
+            }catch(e){ reject(e); }
+        });
+    }
+    async function load(){
+        let raw=null;
+        try{
+            await openDB();
+            raw=await new Promise((resolve,reject)=>{
+                const tx=db.transaction(STORE,"readonly");
+                const req=tx.objectStore(STORE).get(KEY);
+                req.onsuccess=()=>resolve(req.result||null);
+                req.onerror=()=>reject(req.error);
+            });
+        }catch(e){
+            try{ raw=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(_){}
+        }
+        // iOS keeps Safari and an installed Home Screen Web App in separate storage.
+        // On the app's first launch only, import the snapshot carried by its install URL.
+        if(!raw){
+            const transferred=readTransferFromUrl();
+            if(transferred) raw=transferred;
+        }
+        state=Object.assign(defaultState(), raw||{});
+        // V2 起不再要求先「收下蛋」；蛋直接住在工具裡。
+        state.claimed=true;
+        decay();
+        updateStreak();
+        await save();
+        render();
+        maybeGreet();
+    }
+    async function save(){
+        state.lastSeen=Date.now();
+        try{
+            if(!db) await openDB();
+            await new Promise((resolve,reject)=>{
+                const tx=db.transaction(STORE,"readwrite");
+                tx.objectStore(STORE).put(state,KEY);
+                tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error);
+            });
+        }catch(e){
+            try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(_){}
+        }
+        syncTransferUrl();
+    }
+    function decay(){
+        const now=Date.now();
+        const hours=Math.max(0,(now-(state.lastSeen||now))/36e5);
+        state.hunger=clamp(Math.round(state.hunger-hours*1.35),8,100);
+        state.mood=clamp(Math.round(state.mood-hours*.55),18,100);
+    }
+    function updateStreak(){
+        const t=today();
+        if(!state.lastStreakDate){ state.lastStreakDate=t; state.streak=1; return; }
+        if(state.lastStreakDate===t) return;
+        const prev=new Date(state.lastStreakDate+"T00:00:00");
+        const cur=new Date(t+"T00:00:00");
+        const d=Math.round((cur-prev)/86400000);
+        state.streak=(d===1)?(state.streak||1)+1:1;
+        state.lastStreakDate=t;
+    }
+    function stage(){
+        if(!state.hatched) return 0;
+        if(state.xp>=thresholds[3]) return 4;
+        if(state.xp>=thresholds[2]) return 3;
+        if(state.xp>=thresholds[1]) return 2;
+        return 1;
+    }
+    function nextThreshold(){
+        const s=stage();
+        if(s===0) return 0;
+        if(s>=4) return state.xp;
+        return thresholds[s];
+    }
+    function eggSvg(){
+        return `<svg viewBox="0 0 160 160" aria-hidden="true">
+            <defs><linearGradient id="eggG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eaf6ff"/><stop offset=".55" stop-color="#9dd9ff"/><stop offset="1" stop-color="#5b9ee8"/></linearGradient></defs>
+            <ellipse cx="80" cy="140" rx="46" ry="10" fill="rgba(0,0,0,.18)"/>
+            <path d="M80 18C49 18 33 61 36 94c3 31 19 48 44 48s41-17 44-48C127 61 111 18 80 18Z" fill="url(#eggG)" stroke="#d7efff" stroke-width="4"/>
+            <path d="M49 74c14-9 21-2 31 5 12 8 20 5 31-3" fill="none" stroke="#3f78c8" stroke-width="8" stroke-linecap="round" opacity=".55"/>
+            <circle cx="58" cy="54" r="7" fill="#fff" opacity=".75"/>
+        </svg>`;
+    }
+    function earSvg(type,c2){
+        const f={
+            cat:`<path d="M47 45 55 18 72 43Z" fill="${c2}"/><path d="M113 45 105 18 88 43Z" fill="${c2}"/>`,
+            fox:`<path d="M43 48 52 12 72 43Z" fill="${c2}"/><path d="M117 48 108 12 88 43Z" fill="${c2}"/><path d="M50 35 54 21 63 39Z" fill="#ffd3bd"/><path d="M110 35 106 21 97 39Z" fill="#ffd3bd"/>`,
+            bunny:`<ellipse cx="57" cy="29" rx="10" ry="27" fill="${c2}" transform="rotate(-12 57 29)"/><ellipse cx="103" cy="29" rx="10" ry="27" fill="${c2}" transform="rotate(12 103 29)"/>`,
+            round:`<circle cx="49" cy="42" r="14" fill="${c2}"/><circle cx="111" cy="42" r="14" fill="${c2}"/>`,
+            chick:`<path d="M70 40 80 20 88 40Z" fill="${c2}"/>`,
+            penguin:``,
+            dragon:`<path d="M47 45 54 19 69 41Z" fill="${c2}"/><path d="M113 45 106 19 91 41Z" fill="${c2}"/><path d="M76 32 80 11 85 32Z" fill="#e5ffdc"/>`,
+            frog:`<circle cx="55" cy="42" r="16" fill="${c2}"/><circle cx="105" cy="42" r="16" fill="${c2}"/>`,
+            hamster:`<circle cx="49" cy="42" r="15" fill="${c2}"/><circle cx="111" cy="42" r="15" fill="${c2}"/>`,
+            raccoon:`<path d="M47 46 54 18 72 43Z" fill="${c2}"/><path d="M113 46 106 18 88 43Z" fill="${c2}"/>`,
+            bear:`<circle cx="49" cy="42" r="15" fill="${c2}"/><circle cx="111" cy="42" r="15" fill="${c2}"/>`,
+            dog:`<path d="M44 42c-13 4-16 19-8 30 8-6 17-14 21-27Z" fill="${c2}"/><path d="M116 42c13 4 16 19 8 30-8-6-17-14-21-27Z" fill="${c2}"/>`
+        }; return f[type]||"";
+    }
+    function markSvg(mark){
+        const f={
+            moon:`<path d="M80 46c8 0 14 6 14 14-8-5-17 1-17 10-6-2-10-7-10-13 0-6 5-11 13-11Z" fill="#fff" opacity=".45"/>`,
+            flame:`<path d="M80 43c10 10 11 18 2 27 1-8-8-8-7-17-8 7-8 16 1 22" fill="#fff2d3" opacity=".7"/>`,
+            cloud:`<path d="M65 57c3-8 10-10 16-5 7-5 14-1 15 6 7 0 10 9 3 13H63c-8-4-5-14 2-14Z" fill="#fff" opacity=".5"/>`,
+            wave:`<path d="M61 61c8-9 17-7 23 0 6 7 13 7 19-1" fill="none" stroke="#eafcff" stroke-width="5" stroke-linecap="round" opacity=".65"/>`,
+            sprout:`<path d="M80 47v15" stroke="#fff7ce" stroke-width="4" stroke-linecap="round"/><ellipse cx="72" cy="48" rx="8" ry="4" fill="#fff7ce" transform="rotate(25 72 48)"/><ellipse cx="88" cy="46" rx="8" ry="4" fill="#fff7ce" transform="rotate(-25 88 46)"/>`,
+            star:`<path d="m80 47 4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1Z" fill="#fff" opacity=".55"/>`,
+            spark:`<path d="M80 45v24M68 57h24" stroke="#e9ffef" stroke-width="4" stroke-linecap="round" opacity=".65"/>`,
+            dot:`<circle cx="80" cy="58" r="7" fill="#eaffdd" opacity=".65"/>`,
+            comet:`<circle cx="74" cy="57" r="6" fill="#fff2dc" opacity=".65"/><path d="M80 52c10-9 17-10 25-8" fill="none" stroke="#fff2dc" stroke-width="4" stroke-linecap="round" opacity=".55"/>`,
+            leaf:`<path d="M80 45c13 2 17 11 7 20-8 7-16 2-17-7-1-7 4-11 10-13Z" fill="#e2ffd8" opacity=".6"/><path d="M73 64 88 49" stroke="#b8e5aa" stroke-width="2"/>`,
+            moss:`<circle cx="72" cy="55" r="6" fill="#e6f6d7" opacity=".55"/><circle cx="86" cy="59" r="5" fill="#e6f6d7" opacity=".42"/>`,
+            drop:`<path d="M80 44c10 13 10 20 0 27-10-7-10-14 0-27Z" fill="#e6f8ff" opacity=".6"/>`
+        }; return f[mark]||"";
+    }
+    function accessorySvg(id){
+        const f={
+            cap:`<path d="M48 42c7-18 42-24 61-6l-4 11H51Z" fill="#2386df" stroke="#bde7ff" stroke-width="2"/><path d="M95 44c16-2 22 1 28 8-11 4-23 5-34 0Z" fill="#0f5fab"/>`,
+            glasses:`<g fill="rgba(8,14,24,.88)" stroke="#d7efff" stroke-width="3"><rect x="48" y="67" width="26" height="17" rx="7"/><rect x="86" y="67" width="26" height="17" rx="7"/><path d="M74 74h12"/></g>`,
+            scarf:`<path d="M53 108c18 11 39 11 55 0l5 14c-19 12-44 12-64 0Z" fill="#e76f51"/><path d="M93 118 108 145l12-5-11-25Z" fill="#d85b42"/>`,
+            crown:`<path d="M55 43 61 20l17 15 12-19 12 19 18-15 5 27Z" fill="#ffd84a" stroke="#fff0a1" stroke-width="3"/><circle cx="62" cy="24" r="3" fill="#ff6b6b"/><circle cx="90" cy="20" r="3" fill="#60a5fa"/><circle cx="119" cy="24" r="3" fill="#34d399"/>`,
+            headphones:`<path d="M46 78c0-31 68-31 68 0" fill="none" stroke="#18314e" stroke-width="9"/><rect x="39" y="74" width="17" height="31" rx="8" fill="#48a8ef"/><rect x="104" y="74" width="17" height="31" rx="8" fill="#48a8ef"/>`,
+            cape:`<path d="M104 104c18 13 20 37 7 48-9-10-19-15-31-17l8-29Z" fill="#7657cf" opacity=".95"/><path d="m108 120 3 6 7 1-5 4 1 7-6-3-6 3 1-7-5-4 7-1Z" fill="#f8f2ff"/>`
+        }; return f[id]||"";
+    }
+    function accessoryTransform(ear,id){
+        const y={
+            cap:{frog:-24,bunny:-12,dragon:-10,chick:-10,round:-6,hamster:-6,bear:-6,cat:-4,fox:-4,raccoon:-4,dog:-2},
+            glasses:{frog:-30},
+            crown:{frog:-26,bunny:-16,dragon:-12,chick:-10,round:-6,hamster:-6,bear:-6,cat:-4,fox:-4,raccoon:-4,dog:-2},
+            headphones:{frog:-12}
+        }[id]?.[ear] || 0;
+        return y ? `translate(0 ${y})` : "";
+    }
+    function fittedAccessorySvg(sp,id){
+        const art=accessorySvg(id);
+        if(!art) return "";
+        const t=accessoryTransform(sp?.ear,id);
+        return t ? `<g transform="${t}">${art}</g>` : art;
+    }
+    function petSvg(sp, s, accessory){
+        if(!sp || s===0) return eggSvg();
+        const scale=[1,.78,.9,1,1.08][s]||1;
+        const eyeY = sp.ear==="frog"?72:76;
+        const belly = (sp.ear==="penguin")?`<ellipse cx="80" cy="111" rx="31" ry="35" fill="#eef7fb" opacity=".9"/>`:`<ellipse cx="80" cy="112" rx="28" ry="31" fill="#fff" opacity=".18"/>`;
+        const raccoon = sp.ear==="raccoon"?`<path d="M50 68c17-11 43-11 60 0l-7 20c-14-10-32-10-46 0Z" fill="#26313d" opacity=".55"/>`:"";
+        const frogEyes = sp.ear==="frog"?`<circle cx="55" cy="42" r="7" fill="#111827"/><circle cx="105" cy="42" r="7" fill="#111827"/>`:"";
+        const chickBeak = sp.ear==="chick"?`<path d="M75 87h10l-5 8Z" fill="#e88321"/>`:"";
+        return `<svg viewBox="0 0 160 170" aria-hidden="true">
+            <defs><linearGradient id="petG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${sp.c1}"/><stop offset="1" stop-color="${sp.c2}"/></linearGradient></defs>
+            <g transform="translate(80 86) scale(${scale}) translate(-80 -86)">
+                ${earSvg(sp.ear,sp.c2)}
+                <ellipse cx="80" cy="115" rx="45" ry="43" fill="url(#petG)"/>
+                <circle cx="80" cy="78" r="45" fill="url(#petG)"/>
+                ${raccoon}${markSvg(sp.mark)}${belly}
+                ${frogEyes}
+                ${sp.ear!=="frog"?`<ellipse cx="64" cy="${eyeY}" rx="5" ry="7" fill="#10202d"/><ellipse cx="96" cy="${eyeY}" rx="5" ry="7" fill="#10202d"/><circle cx="62.5" cy="${eyeY-2}" r="1.5" fill="#fff"/><circle cx="94.5" cy="${eyeY-2}" r="1.5" fill="#fff"/>`:""}
+                <path d="M74 92c4 4 8 4 12 0" fill="none" stroke="#243241" stroke-width="3" stroke-linecap="round"/>
+                ${chickBeak}
+                <ellipse cx="49" cy="92" rx="7" ry="4" fill="#ff9db2" opacity=".38"/><ellipse cx="111" cy="92" rx="7" ry="4" fill="#ff9db2" opacity=".38"/>
+                <ellipse cx="49" cy="142" rx="17" ry="7" fill="${sp.c2}" opacity=".8"/><ellipse cx="111" cy="142" rx="17" ry="7" fill="${sp.c2}" opacity=".8"/>
+                ${fittedAccessorySvg(sp,accessory)}
+                ${s===4?`<g fill="#e8f7ff" opacity=".8"><circle cx="30" cy="50" r="3"/><circle cx="132" cy="65" r="2.5"/><circle cx="126" cy="24" r="2"/><path d="M31 35v10M26 40h10M132 100v9M128 104h9" stroke="#e8f7ff" stroke-width="2" stroke-linecap="round"/></g>`:""}
+            </g>
+        </svg>`;
+    }
+    function currentSpecies(){ return species.find(x=>x.id===state.species)||null; }
+    function render(){
+        if(!state) return;
+        const s=stage(), sp=currentSpecies();
+        const fabArt=document.getElementById("pet-fab-art");
+        if(fabArt) fabArt.innerHTML = s===0 ? eggSvg() : petSvg(sp,s,state.equipped);
+        const badge=document.getElementById("pet-fab-badge");
+        if(badge) badge.textContent = s===0 ? "🥚" : `Lv${s}`;
+        const fab=document.getElementById("pet-fab");
+        if(fab) fab.classList.toggle("attention", !!state.hatchPending);
+
+        const art=document.getElementById("pet-art");
+        if(art) art.innerHTML = s===0 ? eggSvg() : petSvg(sp,s,state.equipped);
+        const scene=document.getElementById("pet-scene");
+        if(scene){
+            scene.className="pet-scene";
+            if(state.habitat) scene.classList.add(state.habitat);
+        }
+
+        setText("pet-name", s===0 ? "神秘蛋" : state.name);
+        setText("pet-stage", stageNames[s]);
+        setText("pet-mood-value", Math.round(state.mood));
+        setText("pet-hunger-value", Math.round(state.hunger));
+        setText("pet-coins", state.coins);
+        setText("pet-streak", `連續 ${state.streak||1} 天`);
+        setWidth("pet-mood-bar", state.mood);
+        setWidth("pet-hunger-bar", state.hunger);
+
+        let xpPct=0, xpLabel="";
+        if(s===0){ xpLabel=`再轉 ${Math.max(0,2-(state.hatchSpinCount||0))} 次孵化`; }
+        else if(s>=4){ xpPct=100; xpLabel=`${state.xp} / MAX`; }
+        else {
+            const prev = s===1 ? 0 : thresholds[s-1];
+            const next = thresholds[s];
+            xpPct=clamp((state.xp-prev)/(next-prev)*100,0,100);
+            xpLabel=`${state.xp} / ${next}`;
+        }
+        setText("pet-xp-label",xpLabel); setWidth("pet-xp-bar",xpPct);
+
+        const copy=document.getElementById("pet-home-copy");
+        if(copy){
+            if(s===0) copy.innerHTML="這顆蛋會在你第二次完成轉盤後孵化。之後使用工具、每日照顧，都會讓小夥伴慢慢成長。";
+            else copy.innerHTML=`你抽到的是 <b style="color:#fff">${sp.label}</b>。不會死亡、不會因為幾天沒來就歸零；回來照顧它就好。`;
+        }
+        const input=document.getElementById("pet-name-input");
+        if(input){ input.disabled=s===0; input.placeholder=s===0?"孵化後才能命名":"幫小夥伴取名字"; }
+        const feed=document.getElementById("pet-feed-btn");
+        if(feed) feed.disabled=s===0 || state.coins<8;
+        const pat=document.getElementById("pet-pat-btn");
+        if(pat) pat.disabled=s===0;
+        renderShop();
+    }
+    function setText(id,v){ const e=document.getElementById(id); if(e)e.textContent=v; }
+    function setWidth(id,v){ const e=document.getElementById(id); if(e)e.style.width=clamp(v,0,100)+"%"; }
+
+    function renderShop(){
+        const grid=document.getElementById("pet-shop-grid"); if(!grid||!state)return;
+        grid.innerHTML="";
+        shop.forEach(it=>{
+            const owned=state.owned.includes(it.id);
+            const equipped=(it.type==="wear"&&state.equipped===it.id)||(it.type==="habitat"&&state.habitat===it.id);
+            const d=document.createElement("div"); d.className="shop-item";
+            d.innerHTML=`<b>${it.name}</b><small>${it.price} 金幣</small>`;
+            const b=document.createElement("button");
+            if(equipped){ b.textContent="使用中"; b.className="owned"; }
+            else if(owned){ b.textContent="套用"; b.className="owned"; b.onclick=()=>equip(it); }
+            else { b.textContent="購買"; b.disabled=state.coins<it.price || !state.hatched; b.onclick=()=>buy(it); }
+            d.appendChild(b); grid.appendChild(d);
+        });
+    }
+    async function buy(it){
+        if(!state.hatched||state.coins<it.price)return;
+        state.coins-=it.price; state.owned.push(it.id); await equip(it,false);
+        toast(`已獲得「${it.name}」`);
+    }
+    async function equip(it,doToast=true){
+        if(it.type==="wear") state.equipped=it.id; else state.habitat=it.id;
+        await save(); render(); if(doToast)toast(`已套用「${it.name}」`);
+    }
+    function toast(msg){
+        const e=document.getElementById("pet-toast"); if(!e)return;
+        e.textContent=msg; e.classList.add("show");
+        clearTimeout(toastTimer); toastTimer=setTimeout(()=>e.classList.remove("show"),2200);
+    }
+    function greetingText(){
+        const now=new Date();
+        const h=now.getHours(), min=now.getMinutes();
+        const mins=h*60+min;
+        const spunToday=state && state.spinDate===today();
+
+        if(spunToday){
+            const again=[
+                "又回來啦！還想再抽一條嗎？😆",
+                "今天已經選過路線了，還想換個地方看看嗎？",
+                "再轉一次也可以，說不定會遇到更想騎的路線 🚲"
+            ];
+            return again[Math.floor(Math.random()*again.length)];
+        }
+        if(mins>=181 && mins<300) return "這麼早就開始準備啦！長途出發前記得檢查車況、補充水分 🚲✨";
+        if(mins>=300 && mins<480) return "這麼早就準備出發？你好有毅力 🚲✨ 注意天氣變化喔！";
+        if(mins>=480 && mins<600) return "早安！今天想騎去哪裡？我陪你挑一條吧！";
+        if(mins>=600 && mins<960) return "準備騎車嗎？記得補充水分喔 💧";
+        if(mins>=960 && mins<1110) return "傍晚騎車最舒服了～今天的風一定很棒 🍃";
+        if(mins>=1110 && mins<1320) return "今晚要夜騎嗎？記得開車燈、注意安全喔 🌙";
+        return "這麼晚還要騎呀？夜深了，安全第一喔 🌙";
+    }
+    async function maybeGreet(){
+        if(!state || !state.hatched) return;
+        const t=today();
+        if(state.lastGreetingDate===t) return;
+        state.lastGreetingDate=t;
+        await save();
+        setTimeout(()=>showSpeech(greetingText()),650);
+    }
+    function showSpeech(msg){
+        const e=document.getElementById("pet-speech"); if(!e)return;
+        e.textContent=msg; e.classList.add("show");
+        setTimeout(()=>e.classList.remove("show"),6500);
+    }
+    function openHelp(){ document.getElementById("help-modal").style.display="flex"; }
+    function closeHelp(){ document.getElementById("help-modal").style.display="none"; }
+
+    async function claimEgg(){
+        state.claimed=true; await save();
+        document.getElementById("pet-welcome").style.display="none";
+        render(); toast("🥚 神秘蛋已住進工具裡！");
+    }
+    let hatchCandidate=null, hatchSeen=[];
+    function pickHatchCandidate(){
+        const pool=species.filter(x=>!hatchSeen.includes(x.id));
+        const list=pool.length?pool:species;
+        const seed=(globalThis.crypto && crypto.getRandomValues) ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random()*1e9);
+        hatchCandidate=list[seed%list.length];
+        hatchSeen.push(hatchCandidate.id);
+        const hv=document.getElementById("hatch-visual");
+        if(hv) hv.innerHTML=petSvg(hatchCandidate,1,null);
+        const title=document.getElementById("hatch-title");
+        if(title) title.textContent=`遇見 ${hatchCandidate.label}！`;
+        const btn=document.getElementById("hatch-reroll-btn");
+        if(btn){
+            btn.disabled=hatchSeen.length>=3;
+            btn.textContent=hatchSeen.length>=3?"已看過 3 隻":"🎲 再看看";
+        }
+    }
+    async function hatch(){
+        if(state.hatched)return;
+        hatchSeen=[];
+        pickHatchCandidate();
+        const hi=document.getElementById("hatch-invite");
+        if(hi) hi.style.display="flex";
+    }
+    function rerollHatch(){
+        if(state.hatched||hatchSeen.length>=3)return;
+        pickHatchCandidate();
+    }
+    async function confirmHatch(){
+        if(state.hatched||!hatchCandidate)return;
+        const sp=hatchCandidate;
+        state.hatched=true; state.species=sp.id; state.name=sp.label;
+        state.xp=12; state.coins+=15; state.hatchPending=true;
+        state.mood=100; state.hunger=100;
+        state.installInviteShown=true;
+        await save(); render();
+        const hi=document.getElementById("hatch-invite");
+        if(hi) hi.style.display="none";
+        const banner=document.getElementById("pet-hatch-banner");
+        if(banner) banner.style.display="block";
+        showSpeech(`就決定是 ${sp.label} 了！💗`);
+    }
+    async function onSpin(){
+        if(!state)return;
+        if(!state.hatched){
+            state.hatchSpinCount=(state.hatchSpinCount||0)+1;
+            await save(); render();
+            if(state.hatchSpinCount>=2) await hatch();
+            else toast("🥚 蛋好像動了一下…再玩一次看看！");
+            return;
+        }
+        const t=today();
+        if(state.spinDate!==t){ state.spinDate=t; state.spinRewards=0; }
+        if(state.spinRewards<3){
+            state.spinRewards++;
+            state.xp+=6; state.coins+=5; state.mood=clamp(state.mood+3,0,100); state.hunger=clamp(state.hunger-2,0,100);
+            await save(); render(); toast("轉盤陪玩 +6 XP ・ +5 金幣");
+        } else {
+            state.mood=clamp(state.mood+1,0,100); await save(); render();
+        }
+    }
+    async function onNavigate(){
+        if(!state||!state.hatched)return;
+        const t=today();
+        if(state.navDate===t)return;
+        state.navDate=t; state.xp+=10; state.coins+=8; state.mood=clamp(state.mood+5,0,100);
+        await save(); render(); toast("準備出發！+10 XP ・ +8 金幣");
+    }
+    async function dailyCare(){
+        if(!state||!state.claimed){ toast("先收下神秘蛋吧"); return; }
+        if(!state.hatched){ toast("再玩幾次轉盤，小夥伴就會孵化"); return; }
+        const t=today();
+        if(state.lastDaily===t){ toast("今天已經領過每日照顧了"); return; }
+        state.lastDaily=t; state.xp+=12; state.coins+=18; state.hunger=clamp(state.hunger+12,0,100); state.mood=clamp(state.mood+8,0,100);
+        await save(); render(); toast("🎁 每日照顧 +12 XP ・ +18 金幣");
+    }
+    async function feed(){
+        if(!state.hatched||state.coins<8)return;
+        state.coins-=8; state.hunger=clamp(state.hunger+32,0,100); state.mood=clamp(state.mood+4,0,100);
+        await save(); render(); toast("吃飽了！");
+    }
+    async function pat(){
+        if(!state.hatched)return;
+        const now=Date.now();
+        if(now-(state.lastPat||0)<2*3600e3){ toast("剛剛才摸過，等一下再來 😆"); return; }
+        state.lastPat=now; state.mood=clamp(state.mood+12,0,100); state.xp+=2;
+        await save(); render(); toast("心情 +12 ・ +2 XP");
+    }
+    async function rename(){
+        if(!state.hatched)return;
+        const i=document.getElementById("pet-name-input");
+        const v=(i.value||"").trim().slice(0,10);
+        if(!v){toast("先輸入名字");return;}
+        state.name=v; i.value=""; await save(); render(); toast(`現在叫「${v}」`);
+    }
+    function open(){
+        state.hatchPending=false; save(); render();
+        document.getElementById("pet-hatch-banner").style.display="none";
+        document.getElementById("pet-modal").style.display="flex";
+    }
+    function close(){ document.getElementById("pet-modal").style.display="none"; }
+    function tab(name){
+        document.querySelectorAll(".pet-tab").forEach(x=>x.classList.toggle("active",x.dataset.petTab===name));
+        document.querySelectorAll(".pet-pane").forEach(x=>x.classList.remove("active"));
+        const p=document.getElementById("pet-pane-"+name); if(p)p.classList.add("active");
+    }
+
+    function dismissHatch(){
+        const e=document.getElementById("hatch-invite"); if(e)e.style.display="none";
+        showSpeech("我會在這裡等你，下次再一起出去玩 🚲");
+    }
+    async function hatchInstall(){
+        dismissHatch();
+        await install();
+    }
+
+    async function install(){
+        // Deliberately do not trigger browser install UI here. The in-app button was
+        // unreliable across browsers; keep only the clear, universal instruction.
+        const copy=document.getElementById("pet-install-copy");
+        if(copy) copy.textContent="把這個連結加入主畫面，我就能天天陪你喔💗";
+        syncTransferUrl();
+        tab("install");
+        open();
+    }
+
+    window.addEventListener("beforeinstallprompt",(e)=>{ e.preventDefault(); deferredInstall=e; });
+    window.addEventListener("appinstalled",()=>toast("已加入主畫面 ✨"));
+
+    if("serviceWorker" in navigator){
+        window.addEventListener("load",async ()=>{
+            try{
+                const reg=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});
+                await reg.update();
+                navigator.serviceWorker.addEventListener("controllerchange",()=>{
+                    if(sessionStorage.getItem("smith-sw-reloaded")==="1") return;
+                    sessionStorage.setItem("smith-sw-reloaded","1");
+                    location.reload();
+                });
+            }catch(_){}
+        });
+    }
+
+    window.SmithPet={open,close,tab,claimEgg,onSpin,onNavigate,dailyCare,feed,pat,rename,install,openHelp,closeHelp,hatchInstall,dismissHatch,rerollHatch,confirmHatch};
+    document.addEventListener("DOMContentLoaded",()=>{
+        document.getElementById("pet-welcome-egg").innerHTML=eggSvg();
+        load();
+    });
+})();
+</script>
+
 </body>
 </html>
